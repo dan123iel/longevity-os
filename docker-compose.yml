@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: longevity-postgres
+    environment:
+      POSTGRES_USER: longevity
+      POSTGRES_PASSWORD: longevity123
+      POSTGRES_DB: longevity_os
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U longevity"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: longevity-api
+    ports:
+      - "8000:8000"
+    environment:
+      APP_ENV: development
+      DEBUG: "true"
+      SECRET_KEY: longevity-os-dev-secret-key-change-in-production
+      DATABASE_URL: postgresql+asyncpg://longevity:longevity123@db:5432/longevity_os
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
